@@ -732,116 +732,131 @@ body.dark-mode .input {
 
 .code-block {
   position: relative;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  background: #1e1e1e;
+  border: 1px solid #3e3e42;
   border-radius: 8px;
   padding: 16px;
-  padding-top: 48px;
-  max-height: 400px;
+  max-height: 450px;
   overflow: auto;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.code-block::before {
-  content: attr(data-label);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 8px 8px 0 0;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+body.dark-mode .code-block {
+  background: #0d1117;
+  border-color: #30363d;
 }
 
 .code-block pre {
   margin: 0;
-  font-family: 'Courier New', Consolas, Monaco, monospace;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--text-primary);
+  font-family: 'Fira Code', 'JetBrains Mono', 'SF Mono', Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #d4d4d4;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: break-word;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
-/* Syntax Highlighting for JSON */
+/* Syntax Highlighting for JSON (VS Code Dark+ inspired) */
 .json-key {
-  color: #0ea5e9;
-  font-weight: 600;
+  color: #9cdcfe;
+  font-weight: 400;
 }
 
 .json-string {
-  color: #22c55e;
+  color: #ce9178;
 }
 
 .json-number {
-  color: #f59e0b;
-  font-weight: 600;
+  color: #b5cea8;
+  font-weight: 400;
 }
 
 .json-boolean {
-  color: #a855f7;
-  font-weight: 600;
+  color: #569cd6;
+  font-weight: 400;
 }
 
 .json-null {
-  color: #ef4444;
-  font-style: italic;
+  color: #569cd6;
+  font-style: normal;
+  font-weight: 400;
 }
 
-/* Dark mode syntax highlighting */
-body.dark-mode .json-key {
-  color: #38bdf8;
+/* Punctuation */
+.json-punctuation {
+  color: #d4d4d4;
 }
 
-body.dark-mode .json-string {
-  color: #4ade80;
+/* Light mode overrides (if needed) */
+body:not(.dark-mode) .json-key {
+  color: #0451a5;
 }
 
-body.dark-mode .json-number {
-  color: #fbbf24;
+body:not(.dark-mode) .json-string {
+  color: #a31515;
 }
 
-body.dark-mode .json-boolean {
-  color: #c084fc;
+body:not(.dark-mode) .json-number {
+  color: #098658;
 }
 
-body.dark-mode .json-null {
-  color: #f87171;
+body:not(.dark-mode) .json-boolean {
+  color: #0000ff;
+}
+
+body:not(.dark-mode) .json-null {
+  color: #0000ff;
+}
+
+body:not(.dark-mode) .code-block {
+  background: #f5f5f5;
+  border-color: #e0e0e0;
+}
+
+body:not(.dark-mode) .code-block pre {
+  color: #383a42;
+}
+
+body:not(.dark-mode) .copy-code-btn {
+  background: #e0e0e0;
+  color: #383a42;
+}
+
+body:not(.dark-mode) .copy-code-btn:hover {
+  background: #d0d0d0;
 }
 
 .copy-code-btn {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
+  background: #2d2d30;
+  color: #d4d4d4;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  backdrop-filter: blur(10px);
   z-index: 10;
+  opacity: 0.7;
 }
 
 .copy-code-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
+  background: #3e3e42;
+  opacity: 1;
+  transform: scale(1.05);
 }
 
 .copy-code-btn.copied {
-  background: rgba(34, 197, 94, 0.9);
+  background: #16a34a;
   color: white;
+  opacity: 1;
 }
 
 /* Syntax highlighting for JSON */
