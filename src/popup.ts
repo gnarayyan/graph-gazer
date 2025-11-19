@@ -3,33 +3,85 @@ interface HeaderData {
   [key: string]: string;
 }
 
+interface RequestLog {
+  id: string;
+  timestamp: number;
+  url: string;
+  method: string;
+  type: 'GraphQL' | 'REST' | 'Other';
+  headers: HeaderData;
+}
+
 interface StorageData {
   trackedHeaders: string[];
   headerValues: HeaderData;
+  requestHistory: RequestLog[];
+  monitorMode: 'all' | 'graphql' | 'rest';
 }
 
 // DOM Elements
 const headersList = document.getElementById('headersList') as HTMLDivElement;
+const historyList = document.getElementById('historyList') as HTMLDivElement;
 const emptyState = document.getElementById('emptyState') as HTMLDivElement;
+const historyEmpty = document.getElementById('historyEmpty') as HTMLDivElement;
 const addKeyBtn = document.getElementById('addKeyBtn') as HTMLButtonElement;
 const addFirstKeyBtn = document.getElementById('addFirstKeyBtn') as HTMLButtonElement;
 const copyBulkBtn = document.getElementById('copyBulkBtn') as HTMLButtonElement;
+const darkModeBtn = document.getElementById('darkModeBtn') as HTMLButtonElement;
 const addKeyModal = document.getElementById('addKeyModal') as HTMLDivElement;
+const exportModal = document.getElementById('exportModal') as HTMLDivElement;
 const keyNameInput = document.getElementById('keyNameInput') as HTMLInputElement;
 const cancelBtn = document.getElementById('cancelBtn') as HTMLButtonElement;
 const saveKeyBtn = document.getElementById('saveKeyBtn') as HTMLButtonElement;
+const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+const clearHistoryBtn = document.getElementById('clearHistoryBtn') as HTMLButtonElement;
+const historyCount = document.getElementById('historyCount') as HTMLSpanElement;
+
+// Tab elements
+const tabBtns = document.querySelectorAll('.tab-btn');
+const currentTab = document.getElementById('currentTab') as HTMLDivElement;
+const historyTab = document.getElementById('historyTab') as HTMLDivElement;
+
+// Mode selector elements
+const modeBtns = document.querySelectorAll('.mode-btn');
+
+// Export buttons
+const exportJsonBtn = document.getElementById('exportJsonBtn') as HTMLButtonElement;
+const exportCsvBtn = document.getElementById('exportCsvBtn') as HTMLButtonElement;
+const exportCurlBtn = document.getElementById('exportCurlBtn') as HTMLButtonElement;
+const closeExportBtn = document.getElementById('closeExportBtn') as HTMLButtonElement;
 
 // State
 let currentData: StorageData = {
   trackedHeaders: [],
-  headerValues: {}
+  headerValues: {},
+  requestHistory: [],
+  monitorMode: 'all'
 };
+
+let filteredHistory: RequestLog[] = [];
 
 // Initialize
 async function init(): Promise<void> {
+  await loadDarkMode();
   await loadData();
   renderHeaders();
+  renderHistory();
   setupEventListeners();
+}
+
+// Load dark mode preference
+async function loadDarkMode(): Promise<void> {
+  const result = await chrome.storage.local.get(['darkMode']);
+  if (result.darkMode) {
+    document.body.classList.add('dark-mode');
+  }
+}
+
+// Toggle dark mode
+function toggleDarkMode(): void {
+  const isDark = document.body.classList.toggle('dark-mode');
+  chrome.storage.local.set({ darkMode: isDark });
 }
 
 // Load data from storage
@@ -37,6 +89,7 @@ async function loadData(): Promise<void> {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: 'GET_HEADERS' }, (response: StorageData) => {
       currentData = response;
+      filteredHistory = response.requestHistory || [];
       resolve();
     });
   });
@@ -61,6 +114,27 @@ function renderHeaders(): void {
     const headerValue = headerValues[headerName];
     const item = createHeaderItem(headerName, headerValue);
     headersList.appendChild(item);
+  });
+}
+
+// Render history list
+function renderHistory(): void {
+  historyList.innerHTML = '';
+  
+  if (!filteredHistory || filteredHistory.length === 0) {
+    historyEmpty.style.display = 'flex';
+    historyList.style.display = 'none';
+    historyCount.textContent = '0';
+    return;
+  }
+  
+  historyEmpty.style.display = 'none';
+  historyList.style.display = 'block';
+  historyCount.textContent = filteredHistory.length.toString();
+  
+  filteredHistory.forEach((log) => {
+    const item = createHistoryItem(log);
+    historyList.appendChild(item);
   });
 }
 
@@ -107,6 +181,54 @@ function createHeaderItem(name: string, value?: string): HTMLElement {
   }
   
   return item;
+}
+
+// Create history item element
+function createHistoryItem(log: RequestLog): HTMLElement {
+  const item = document.createElement('div');
+  item.className = `history-item ${log.type.toLowerCase()}`;
+  
+  const time = formatTime(log.timestamp);
+  const url = log.url.length > 60 ? log.url.substring(0, 60) + '...' : log.url;
+  
+  let headersHtml = '';
+  for (const [key, value] of Object.entries(log.headers)) {
+    const displayValue = value.length > 50 ? value.substring(0, 50) + '...' : value;
+    headersHtml += `
+      <div class="history-header-item">
+        <span class="history-header-name">${escapeHtml(key)}:</span>
+        <span class="history-header-value">${escapeHtml(displayValue)}</span>
+      </div>
+    `;
+  }
+  
+  item.innerHTML = `
+    <div class="history-meta">
+      <span class="history-type ${log.type.toLowerCase()}">${log.type}</span>
+      <span class="history-method">${log.method}</span>
+      <span class="history-time">${time}</span>
+    </div>
+    <div class="history-url" title="${escapeHtml(log.url)}">${escapeHtml(url)}</div>
+    ${headersHtml ? `<div class="history-headers">${headersHtml}</div>` : ''}
+  `;
+  
+  return item;
+}
+
+// Format timestamp
+function formatTime(timestamp: number): string {
+  const now = Date.now();
+  const diff = now - timestamp;
+  
+  const seconds = Math.floor(diff / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  
+  if (days > 0) return `${days}d ago`;
+  if (hours > 0) return `${hours}h ago`;
+  if (minutes > 0) return `${minutes}m ago`;
+  return `${seconds}s ago`;
 }
 
 // Copy a single header value
@@ -229,13 +351,191 @@ async function saveNewKey(): Promise<void> {
   );
 }
 
+// Switch tabs
+function switchTab(tabName: string): void {
+  // Update tab buttons
+  tabBtns.forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+  });
+  
+  // Update tab content
+  if (tabName === 'current') {
+    currentTab.classList.add('active');
+    historyTab.classList.remove('active');
+  } else if (tabName === 'history') {
+    currentTab.classList.remove('active');
+    historyTab.classList.add('active');
+  }
+}
+
+// Switch monitor mode
+function switchMode(mode: 'all' | 'graphql' | 'rest'): void {
+  modeBtns.forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+  });
+  
+  chrome.runtime.sendMessage({ type: 'SET_MONITOR_MODE', mode }, () => {
+    currentData.monitorMode = mode;
+  });
+}
+
+// Filter history
+function filterHistory(query: string): void {
+  const lowerQuery = query.toLowerCase();
+  
+  filteredHistory = currentData.requestHistory.filter(log => {
+    const urlMatch = log.url.toLowerCase().includes(lowerQuery);
+    const methodMatch = log.method.toLowerCase().includes(lowerQuery);
+    const typeMatch = log.type.toLowerCase().includes(lowerQuery);
+    const headerMatch = Object.entries(log.headers).some(
+      ([key, value]) => 
+        key.toLowerCase().includes(lowerQuery) || 
+        value.toLowerCase().includes(lowerQuery)
+    );
+    
+    return urlMatch || methodMatch || typeMatch || headerMatch;
+  });
+  
+  renderHistory();
+}
+
+// Clear history
+function clearHistory(): void {
+  if (!confirm('Clear all request history?')) {
+    return;
+  }
+  
+  chrome.runtime.sendMessage({ type: 'CLEAR_HISTORY' }, async (response) => {
+    if (response.success) {
+      await loadData();
+      renderHistory();
+    }
+  });
+}
+
+// Export functions
+function exportAsJson(): void {
+  const data = {
+    trackedHeaders: currentData.trackedHeaders,
+    headerValues: currentData.headerValues,
+    requestHistory: currentData.requestHistory,
+    exportedAt: new Date().toISOString()
+  };
+  
+  const json = JSON.stringify(data, null, 2);
+  downloadFile('graph-gazer-export.json', json, 'application/json');
+  hideExportModal();
+}
+
+function exportAsCsv(): void {
+  let csv = 'Timestamp,Type,Method,URL,';
+  
+  // Get all unique header names
+  const allHeaders = new Set<string>();
+  currentData.requestHistory.forEach(log => {
+    Object.keys(log.headers).forEach(key => allHeaders.add(key));
+  });
+  
+  const headerNames = Array.from(allHeaders);
+  csv += headerNames.join(',') + '\n';
+  
+  // Add data rows
+  currentData.requestHistory.forEach(log => {
+    const time = new Date(log.timestamp).toISOString();
+    const row = [
+      time,
+      log.type,
+      log.method,
+      `"${log.url}"`,
+      ...headerNames.map(h => `"${log.headers[h] || ''}"`)
+    ];
+    csv += row.join(',') + '\n';
+  });
+  
+  downloadFile('graph-gazer-export.csv', csv, 'text/csv');
+  hideExportModal();
+}
+
+function exportAsCurl(): void {
+  if (currentData.requestHistory.length === 0) {
+    alert('No requests in history to export');
+    return;
+  }
+  
+  const latestRequest = currentData.requestHistory[0];
+  let curl = `curl -X ${latestRequest.method} "${latestRequest.url}"`;
+  
+  Object.entries(latestRequest.headers).forEach(([key, value]) => {
+    curl += ` \\\n  -H "${key}: ${value}"`;
+  });
+  
+  downloadFile('request.sh', curl, 'text/plain');
+  hideExportModal();
+}
+
+function downloadFile(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function showExportModal(): void {
+  exportModal.classList.add('show');
+}
+
+function hideExportModal(): void {
+  exportModal.classList.remove('show');
+}
+
 // Setup event listeners
 function setupEventListeners(): void {
+  // Header management
   addKeyBtn.addEventListener('click', showAddKeyModal);
   addFirstKeyBtn.addEventListener('click', showAddKeyModal);
   copyBulkBtn.addEventListener('click', copyBulk);
   cancelBtn.addEventListener('click', hideAddKeyModal);
   saveKeyBtn.addEventListener('click', saveNewKey);
+  
+  // Dark mode
+  darkModeBtn.addEventListener('click', toggleDarkMode);
+  
+  // History
+  clearHistoryBtn.addEventListener('click', clearHistory);
+  searchInput.addEventListener('input', (e) => {
+    filterHistory((e.target as HTMLInputElement).value);
+  });
+  
+  // Tabs
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      if (tab) switchTab(tab);
+    });
+  });
+  
+  // Mode selector
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-mode') as 'all' | 'graphql' | 'rest';
+      if (mode) switchMode(mode);
+    });
+  });
+  
+  // Set initial active mode
+  const activeMode = currentData.monitorMode || 'all';
+  modeBtns.forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-mode') === activeMode);
+  });
+  
+  // Export
+  exportJsonBtn.addEventListener('click', exportAsJson);
+  exportCsvBtn.addEventListener('click', exportAsCsv);
+  exportCurlBtn.addEventListener('click', exportAsCurl);
+  closeExportBtn.addEventListener('click', hideExportModal);
   
   // Enter key to save
   keyNameInput.addEventListener('keypress', (e) => {
@@ -244,10 +544,16 @@ function setupEventListeners(): void {
     }
   });
   
-  // Close modal on backdrop click
+  // Close modals on backdrop click
   addKeyModal.addEventListener('click', (e) => {
     if (e.target === addKeyModal) {
       hideAddKeyModal();
+    }
+  });
+  
+  exportModal.addEventListener('click', (e) => {
+    if (e.target === exportModal) {
+      hideExportModal();
     }
   });
   
@@ -255,7 +561,59 @@ function setupEventListeners(): void {
   chrome.storage.onChanged.addListener(async () => {
     await loadData();
     renderHeaders();
+    renderHistory();
   });
+  
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const isCtrlCmd = e.ctrlKey || e.metaKey;
+    
+    if (isCtrlCmd && e.key === 'k') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+    
+    if (isCtrlCmd && e.key === 'n') {
+      e.preventDefault();
+      showAddKeyModal();
+    }
+    
+    if (isCtrlCmd && e.shiftKey && e.key === 'C') {
+      e.preventDefault();
+      copyBulk();
+    }
+    
+    if (isCtrlCmd && e.key === 'd') {
+      e.preventDefault();
+      toggleDarkMode();
+    }
+    
+    if (isCtrlCmd && e.key === 'e') {
+      e.preventDefault();
+      showExportModal();
+    }
+    
+    if (e.key === 'Escape') {
+      hideAddKeyModal();
+      hideExportModal();
+    }
+  });
+  
+  // Add export button to header
+  const exportBtn = document.createElement('button');
+  exportBtn.className = 'btn btn-icon';
+  exportBtn.title = 'Export data (Ctrl/Cmd+E)';
+  exportBtn.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M10 3V13M10 13L7 10M10 13L13 10M17 17H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
+  exportBtn.addEventListener('click', showExportModal);
+  
+  const headerActions = document.querySelector('.header-actions');
+  if (headerActions) {
+    headerActions.insertBefore(exportBtn, addKeyBtn);
+  }
 }
 
 // Escape HTML to prevent XSS
