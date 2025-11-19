@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Graph Gazer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Graph Gazer</h1>
+      <div class="header-actions">
+        <button id="darkModeBtn" class="btn btn-icon" title="Toggle dark mode">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" id="darkModeIcon">
+            <path d="M10 3V4M10 16V17M17 10H16M4 10H3M14.95 14.95L14.25 14.25M5.75 5.75L5.05 5.05M14.95 5.05L14.25 5.75M5.75 14.25L5.05 14.95M13 10C13 11.6569 11.6569 13 10 13C8.34315 13 7 11.6569 7 10C7 8.34315 8.34315 7 10 7C11.6569 7 13 8.34315 13 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="addKeyBtn" class="btn btn-icon" title="Add new header key">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M10 4V16M4 10H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="copyBulkBtn" class="btn btn-primary" title="Copy all values">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M4 4V2C4 1.44772 4.44772 1 5 1H13C13.5523 1 14 1.44772 14 2V10C14 10.5523 13.5523 11 13 11H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="2" y="5" width="9" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Copy Bulk
+        </button>
+      </div>
+    </header>
+
+    <!-- Monitor Mode Selector -->
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="all" title="Monitor all API requests">All APIs</button>
+      <button class="mode-btn" data-mode="graphql" title="Monitor GraphQL only">GraphQL</button>
+      <button class="mode-btn" data-mode="rest" title="Monitor REST only">REST</button>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="current">Current</button>
+      <button class="tab-btn" data-tab="history">
+        History
+        <span id="historyCount" class="badge">0</span>
+      </button>
+    </div>
+
+    <!-- Current Tab Content -->
+    <div id="currentTab" class="tab-content active">
+      <div id="headersList" class="headers-list">
+        <!-- Headers will be populated here -->
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <path d="M32 16V48M16 32H48" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <p>No headers tracked yet</p>
+        <button id="addFirstKeyBtn" class="btn btn-secondary">Add Your First Header</button>
+      </div>
+    </div>
+
+    <!-- History Tab Content -->
+    <div id="historyTab" class="tab-content">
+      <div class="history-header">
+        <input type="text" id="searchInput" placeholder="Search URL, method, or header..." class="input search-input">
+        <button id="clearHistoryBtn" class="btn btn-secondary btn-sm">Clear History</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <!-- History items will be populated here -->
+      </div>
+      <div id="historyEmpty" class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <path d="M32 12V32L40 40M56 32C56 45.2548 45.2548 56 32 56C18.7452 56 8 45.2548 8 32C8 18.7452 18.7452 8 32 8C45.2548 8 56 18.7452 56 32Z" stroke="#9ca3af" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>No request history yet</p>
+        <small>Visit a website with API requests to see them here</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Key Modal -->
+  <div id="addKeyModal" class="modal">
+    <div class="modal-content">
+      <h2>Add Header Key</h2>
+      <input type="text" id="keyNameInput" placeholder="e.g., Authorization" class="input">
+      <div class="modal-actions">
+        <button id="cancelBtn" class="btn btn-secondary">Cancel</button>
+        <button id="saveKeyBtn" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal">
+    <div class="modal-content">
+      <h2>Export Data</h2>
+      <div class="export-options">
+        <button id="exportJsonBtn" class="btn btn-secondary btn-block">Export as JSON</button>
+        <button id="exportCsvBtn" class="btn btn-secondary btn-block">Export as CSV</button>
+        <button id="exportCurlBtn" class="btn btn-secondary btn-block">Export as cURL</button>
+      </div>
+      <div class="modal-actions">
+        <button id="closeExportBtn" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
