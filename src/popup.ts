@@ -530,6 +530,8 @@ function showRequestDetails(log: RequestLog): void {
   }
   
   // Response body tab
+  // Note: Chrome's webRequest API doesn't provide response body
+  // This would require using chrome.debugger API or fetch interception
   if (log.responseBody) {
     try {
       // Clean up escaped newlines and format properly
@@ -542,7 +544,7 @@ function showRequestDetails(log: RequestLog): void {
       detailsResponseBody.innerHTML = `<span class="json-string">${escapeHtml(cleanText)}</span>`;
     }
   } else {
-    detailsResponseBody.innerHTML = '<span class="json-null">No response body captured</span>';
+    detailsResponseBody.innerHTML = '<div style="color: #9ca3af; text-align: center; padding: 40px 20px; line-height: 1.6;"><div style="font-size: 32px; margin-bottom: 16px;">⚠️</div><div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">Response Body Not Available</div><div style="font-size: 12px; opacity: 0.8;">Chrome\'s webRequest API doesn\'t provide response bodies.<br>Use DevTools Network tab to inspect response payloads.</div></div>';
   }
   
   // Show modal
