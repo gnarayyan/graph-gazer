@@ -603,9 +603,9 @@ body.dark-mode .input {
 
 /* Request Details Modal */
 .modal-large {
-  width: 600px;
-  max-width: 90vw;
-  max-height: 80vh;
+  width: 900px;
+  max-width: 95vw;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
 }
@@ -736,7 +736,7 @@ body.dark-mode .input {
   border: 1px solid #3e3e42;
   border-radius: 8px;
   padding: 0;
-  max-height: 450px;
+  max-height: 600px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
@@ -757,63 +757,68 @@ body.dark-mode .code-block {
   word-break: break-word;
   font-weight: 400;
   letter-spacing: 0.02em;
-  max-height: 450px;
+  max-height: 600px;
   overflow-y: auto;
   overflow-x: auto;
 }
 
-/* Syntax Highlighting for JSON (VS Code Dark+ inspired) */
-.json-key {
-  color: #9cdcfe;
-  font-weight: 400;
+/* Prism.js Token Styling - VS Code Dark+ Theme */
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  color: #6a9955;
 }
 
-.json-string {
-  color: #ce9178;
-}
-
-.json-number {
-  color: #b5cea8;
-  font-weight: 400;
-}
-
-.json-boolean {
-  color: #569cd6;
-  font-weight: 400;
-}
-
-.json-null {
-  color: #569cd6;
-  font-style: normal;
-  font-weight: 400;
-}
-
-/* Punctuation */
-.json-punctuation {
+.token.punctuation {
   color: #d4d4d4;
 }
 
-/* Light mode overrides (if needed) */
-body:not(.dark-mode) .json-key {
-  color: #0451a5;
+.token.property,
+.token.tag,
+.token.boolean,
+.token.number,
+.token.constant,
+.token.symbol,
+.token.deleted {
+  color: #b5cea8;
 }
 
-body:not(.dark-mode) .json-string {
-  color: #a31515;
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted {
+  color: #ce9178;
 }
 
-body:not(.dark-mode) .json-number {
-  color: #098658;
+.token.operator,
+.token.entity,
+.token.url,
+.language-css .token.string,
+.style .token.string {
+  color: #d4d4d4;
 }
 
-body:not(.dark-mode) .json-boolean {
-  color: #0000ff;
+.token.atrule,
+.token.attr-value,
+.token.keyword {
+  color: #c586c0;
 }
 
-body:not(.dark-mode) .json-null {
-  color: #0000ff;
+.token.function,
+.token.class-name {
+  color: #dcdcaa;
 }
 
+.token.regex,
+.token.important,
+.token.variable {
+  color: #d16969;
+}
+
+/* Light mode overrides */
 body:not(.dark-mode) .code-block {
   background: #f5f5f5;
   border-color: #e0e0e0;
@@ -821,6 +826,29 @@ body:not(.dark-mode) .code-block {
 
 body:not(.dark-mode) .code-block pre {
   color: #383a42;
+}
+
+body:not(.dark-mode) .token.comment,
+body:not(.dark-mode) .token.prolog,
+body:not(.dark-mode) .token.doctype,
+body:not(.dark-mode) .token.cdata {
+  color: #008000;
+}
+
+body:not(.dark-mode) .token.property,
+body:not(.dark-mode) .token.tag,
+body:not(.dark-mode) .token.boolean,
+body:not(.dark-mode) .token.number,
+body:not(.dark-mode) .token.constant {
+  color: #098658;
+}
+
+body:not(.dark-mode) .token.string {
+  color: #a31515;
+}
+
+body:not(.dark-mode) .token.keyword {
+  color: #0000ff;
 }
 
 body:not(.dark-mode) .copy-code-btn {

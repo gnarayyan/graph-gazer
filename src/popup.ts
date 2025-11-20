@@ -1,3 +1,7 @@
+// Import Prism.js for syntax highlighting
+import Prism from 'prismjs';
+import 'prismjs/components/prism-json';
+
 // Types
 interface HeaderData {
   [key: string]: string;
@@ -80,14 +84,12 @@ const detailsUrl = document.getElementById('detailsUrl') as HTMLDivElement;
 const detailsHeaders = document.getElementById('detailsHeaders') as HTMLPreElement;
 const detailsRequest = document.getElementById('detailsRequest') as HTMLPreElement;
 const detailsResponse = document.getElementById('detailsResponse') as HTMLPreElement;
-const detailsResponseBody = document.getElementById('detailsResponseBody') as HTMLPreElement;
 
 // Details tabs
 const detailsTabBtns = document.querySelectorAll('.details-tab-btn');
 const detailsHeadersTab = document.getElementById('detailsHeadersTab') as HTMLDivElement;
 const detailsRequestTab = document.getElementById('detailsRequestTab') as HTMLDivElement;
 const detailsResponseTab = document.getElementById('detailsResponseTab') as HTMLDivElement;
-const detailsResponseBodyTab = document.getElementById('detailsResponseBodyTab') as HTMLDivElement;
 
 // State
 let currentData: StorageData = {
@@ -503,49 +505,18 @@ function showRequestDetails(log: RequestLog): void {
   detailsTime.textContent = formatTime(log.timestamp);
   detailsUrl.textContent = log.url;
   
-  // Headers tab with syntax highlighting
-  detailsHeaders.innerHTML = syntaxHighlightJSON(log.headers);
+  // Headers tab - always JSON
+  detailsHeaders.innerHTML = formatAndHighlightJSON(log.headers);
   
-  // Request body tab
-  if (log.requestBody) {
-    try {
-      // Clean up escaped newlines and format properly
-      const cleanBody = log.requestBody.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
-      const parsedBody = JSON.parse(cleanBody);
-      detailsRequest.innerHTML = syntaxHighlightJSON(parsedBody);
-    } catch {
-      // If not JSON, display as plain text with proper line breaks
-      const cleanText = log.requestBody.replace(/\\n/g, '\n').replace(/\\t/g, '  ');
-      detailsRequest.innerHTML = `<span class="json-string">${escapeHtml(cleanText)}</span>`;
-    }
-  } else {
-    detailsRequest.innerHTML = '<span class="json-null">No request body captured</span>';
-  }
+  // Request body tab - auto-detect JSON
+  detailsRequest.innerHTML = log.requestBody 
+    ? tryParseAndFormat(log.requestBody)
+    : '<span class="token comment">// No request body captured</span>';
   
-  // Response headers tab
-  if (log.responseHeaders) {
-    detailsResponse.innerHTML = syntaxHighlightJSON(log.responseHeaders);
-  } else {
-    detailsResponse.innerHTML = '<span class="json-null">No response headers captured</span>';
-  }
-  
-  // Response body tab
-  // Note: Chrome's webRequest API doesn't provide response body
-  // This would require using chrome.debugger API or fetch interception
-  if (log.responseBody) {
-    try {
-      // Clean up escaped newlines and format properly
-      const cleanBody = log.responseBody.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
-      const parsedBody = JSON.parse(cleanBody);
-      detailsResponseBody.innerHTML = syntaxHighlightJSON(parsedBody);
-    } catch {
-      // If not JSON, display as plain text with proper line breaks
-      const cleanText = log.responseBody.replace(/\\n/g, '\n').replace(/\\t/g, '  ');
-      detailsResponseBody.innerHTML = `<span class="json-string">${escapeHtml(cleanText)}</span>`;
-    }
-  } else {
-    detailsResponseBody.innerHTML = '<div style="color: #9ca3af; text-align: center; padding: 40px 20px; line-height: 1.6;"><div style="font-size: 32px; margin-bottom: 16px;">⚠️</div><div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">Response Body Not Available</div><div style="font-size: 12px; opacity: 0.8;">Chrome\'s webRequest API doesn\'t provide response bodies.<br>Use DevTools Network tab to inspect response payloads.</div></div>';
-  }
+  // Response headers tab - always JSON
+  detailsResponse.innerHTML = log.responseHeaders
+    ? formatAndHighlightJSON(log.responseHeaders)
+    : '<span class="token comment">// No response headers captured</span>';
   
   // Show modal
   requestDetailsModal.classList.add('show');
@@ -569,7 +540,6 @@ function switchDetailsTab(tabName: string): void {
   detailsHeadersTab.classList.toggle('active', tabName === 'headers');
   detailsRequestTab.classList.toggle('active', tabName === 'request');
   detailsResponseTab.classList.toggle('active', tabName === 'response');
-  detailsResponseBodyTab.classList.toggle('active', tabName === 'responseBody');
 }
 
 // Format JSON with indentation
@@ -582,40 +552,34 @@ function formatJSON(obj: any): string {
 }
 
 // Syntax highlight JSON with improved VS Code-like highlighting
-function syntaxHighlightJSON(obj: any): string {
+// Format and highlight JSON using Prism.js
+function formatAndHighlightJSON(data: any): string {
   try {
-    let json = JSON.stringify(obj, null, 2);
-    
-    // Escape HTML
-    json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    
-    // Apply syntax highlighting (order matters)
-    // 1. Keys (property names)
-    json = json.replace(/(&quot;([^&"]+)&quot;)(\s*):/g, '<span class="json-key">$1</span>$3<span class="json-punctuation">:</span>');
-    
-    // 2. String values (not keys)
-    json = json.replace(/: (&quot;[^&]*&quot;)/g, ': <span class="json-string">$1</span>');
-    json = json.replace(/\[\s*(&quot;[^&]*&quot;)/g, '[<span class="json-string">$1</span>');
-    
-    // 3. Numbers (including negative and decimals)
-    json = json.replace(/: (-?\d+\.?\d*)/g, ': <span class="json-number">$1</span>');
-    json = json.replace(/\[\s*(-?\d+\.?\d*)/g, '[<span class="json-number">$1</span>');
-    
-    // 4. Booleans
-    json = json.replace(/: (true|false)/g, ': <span class="json-boolean">$1</span>');
-    json = json.replace(/\[\s*(true|false)/g, '[<span class="json-boolean">$1</span>');
-    
-    // 5. Null
-    json = json.replace(/: (null)/g, ': <span class="json-null">$1</span>');
-    json = json.replace(/\[\s*(null)/g, '[<span class="json-null">$1</span>');
-    
-    // 6. Brackets and braces
-    json = json.replace(/([\[\]{}])/g, '<span class="json-punctuation">$1</span>');
-    json = json.replace(/(,)(?![^<]*>)/g, '<span class="json-punctuation">$1</span>');
-    
-    return json;
+    const jsonString = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    const highlighted = Prism.highlight(jsonString, Prism.languages.json, 'json');
+    return highlighted;
   } catch {
-    return escapeHtml(String(obj));
+    return escapeHtml(String(data));
+  }
+}
+
+// Try to parse string as JSON, return formatted if successful
+function tryParseAndFormat(text: string): string {
+  if (!text || !text.trim()) {
+    return '<span class="token comment">// No content</span>';
+  }
+  
+  try {
+    // Clean up escaped characters
+    const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
+    
+    // Try to parse as JSON
+    const parsed = JSON.parse(cleanText);
+    return formatAndHighlightJSON(parsed);
+  } catch {
+    // Not JSON, return as plain text with escaping
+    const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '  ');
+    return `<span class="token string">${escapeHtml(cleanText)}</span>`;
   }
 }
 
@@ -629,8 +593,6 @@ async function copyCodeBlock(target: string): Promise<void> {
     text = currentDetailRequest.requestBody;
   } else if (target === 'response' && currentDetailRequest?.responseHeaders) {
     text = JSON.stringify(currentDetailRequest.responseHeaders, null, 2);
-  } else if (target === 'responseBody' && currentDetailRequest?.responseBody) {
-    text = currentDetailRequest.responseBody;
   }
   
   if (!text) {
