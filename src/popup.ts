@@ -508,10 +508,15 @@ function showRequestDetails(log: RequestLog): void {
   // Headers tab - always JSON
   detailsHeaders.innerHTML = formatAndHighlightJSON(log.headers);
   
-  // Request body tab - auto-detect JSON
-  detailsRequest.innerHTML = log.requestBody 
-    ? tryParseAndFormat(log.requestBody)
-    : '<span class="token comment">// No request body captured</span>';
+  // Request body tab - auto-detect JSON or show headers for GET requests
+  if (log.requestBody) {
+    detailsRequest.innerHTML = tryParseAndFormat(log.requestBody);
+  } else if (log.method === 'GET') {
+    // For GET requests without body, show request headers
+    detailsRequest.innerHTML = formatAndHighlightJSON(log.headers);
+  } else {
+    detailsRequest.innerHTML = '<span class="token comment">// No request body captured</span>';
+  }
   
   // Response headers tab - always JSON
   detailsResponse.innerHTML = log.responseHeaders
@@ -569,17 +574,21 @@ function tryParseAndFormat(text: string): string {
     return '<span class="token comment">// No content</span>';
   }
   
+  // First, try direct JSON parse (for already clean JSON)
   try {
-    // Clean up escaped characters
-    const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
-    
-    // Try to parse as JSON
-    const parsed = JSON.parse(cleanText);
+    const parsed = JSON.parse(text);
     return formatAndHighlightJSON(parsed);
   } catch {
-    // Not JSON, return as plain text with escaping
-    const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '  ');
-    return `<span class="token string">${escapeHtml(cleanText)}</span>`;
+    // If failed, try cleaning up escaped characters first
+    try {
+      const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
+      const parsed = JSON.parse(cleanText);
+      return formatAndHighlightJSON(parsed);
+    } catch {
+      // Still not JSON, return as plain text with proper line breaks
+      const cleanText = text.replace(/\\n/g, '\n').replace(/\\t/g, '  ');
+      return `<span class="token string">${escapeHtml(cleanText)}</span>`;
+    }
   }
 }
 
